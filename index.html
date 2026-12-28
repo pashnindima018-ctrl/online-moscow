@@ -410,7 +410,7 @@ const plat=new THREE.Mesh(new THREE.BoxGeometry(6,1.1,60),new THREE.MeshStandard
 if(r.kind==='metro'){const can=new THREE.Mesh(new THREE.BoxGeometry(4,.25,40),new THREE.MeshStandardMaterial({color:0x1a5fa8,roughness:.5,metalness:.2}));can.position.set(st.px,py+3.2,st.pz);can.rotation.y=p.yaw;scene.add(can);const ms=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,.15),new THREE.MeshStandardMaterial({map:signTex('М','#e03131','#fff',64,64)}));ms.position.set(st.px,py+4.2,st.pz);scene.add(ms);}
 else{const can=new THREE.Mesh(new THREE.BoxGeometry(4,.25,40),new THREE.MeshStandardMaterial({color:0x3a4453,roughness:.5}));can.position.set(st.px,py+3.2,st.pz);can.rotation.y=p.yaw;scene.add(can);}}}
 const n=r.kind==='bus'?3:2;
-for(let i=0;i<n;i++){const v=makeVehicle(r.kind);vehicles.push({r,veh:v,s:r.loop?r.L/n*i:r.L/(n+1)*(i+1),dir:r.loop?1:i%2?1:-1,v:0,state:'run',dwellT:0,stopI:i%r.stops.length,riding:false});}}
+for(let i=0;i<n;i++){const v=makeVehicle(r.kind);vehicles.push({r,veh:v,s:r.loop?r.L/n*i:r.L/(n+1)*(i+1),dir:r.loop?1:i%2?1:-1,v:0,state:'run',dwellT:0,stopI:i%r.stops.length,riding:false});}}}
 function say(t){if(!S.snd)return;try{if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.rate=1.05;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function targetStop(V){const st=V.r.stops;if(V.r.loop)return st[(V.stopI+1)%st.length];
 if(V.dir>0){for(const s of st)if(s.s>V.s+2)return s;return null;}for(let i=st.length-1;i>=0;i--)if(st[i].s<V.s-2)return st[i];return null;}
@@ -687,7 +687,7 @@ let loadStageFn;
 function loadStage(msg,pct){loadStageFn&&loadStageFn(msg,pct);}
 function loadStageSetup(){const sts=[...document.querySelectorAll('#loadLine .st')],segs=[...document.querySelectorAll('#loadLine .seg')];loadStageFn=(msg,pct)=>{const i=pct<20?0:pct<50?1:2;sts.forEach((s,j)=>s.classList.toggle('on',j<=i));segs.forEach((s,j)=>s.classList.toggle('on',j<i));$('loadBar').firstElementChild.style.width=pct+'%';$('loadMsg').textContent=msg;};}
 loadStageSetup();
-async function fetchOSM(){for(const m of MIRRORS){try{loadStage('Качаю карту с '+new URL(m).host+'…',15);const r=await fetch(m,{method:'POST',body:'data='+encodeURIComponent(QUERY)});if(!r.ok)continue;const txt=await r.text();loadStage('Скачано '+(txt.length/1048576).toFixed(1)+' МБ, разбираю…',40);return JSON.parse(txt);}catch(e){}}throw new Error('Overpass недоступен');}
+async function fetchOSM(){const errors=[];for(const m of MIRRORS){const host=new URL(m).host,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);try{loadStage('Качаю карту с '+host+'…',15);const r=await fetch(m,{method:'POST',body:new URLSearchParams({data:QUERY}),signal:controller.signal});if(!r.ok){errors.push(host+': HTTP '+r.status);continue;}const txt=await r.text();loadStage('Скачано '+(txt.length/1048576).toFixed(1)+' МБ, разбираю…',40);const osm=JSON.parse(txt);if(!Array.isArray(osm.elements))throw new Error('Некорректный ответ');return osm;}catch(e){const reason=controller.signal.aborted?'тайм-аут':e.message;errors.push(host+': '+reason);loadStage(host+' не ответил, пробую другое зеркало…',15);}finally{clearTimeout(timer);}}throw new Error('Не удалось загрузить карту OSM ('+errors.join('; ')+')');}
 $('rideBtn').onclick=()=>{click();if(mode==='ride')doBoard();else if(curPrompt)curPrompt.fn();};
 (async()=>{try{
 $('qSel').value=S.q;$('hourR').value=S.hour;hourLabel();$('snowT').classList.toggle('on',S.snow);setSnd(S.snd);applySeason();updateSky();
