@@ -180,6 +180,9 @@ const T_brick=cnv(256,(x,s)=>{x.fillStyle='#9a6a4a';x.fillRect(0,0,s,s);x.fillSt
 const T_asphalt=cnv(256,(x,s)=>{x.fillStyle='#33363b';x.fillRect(0,0,s,s);x.strokeStyle='#22252a';x.lineWidth=1.5;for(let i=0;i<7;i++){x.beginPath();let px=Math.random()*s,py=Math.random()*s;x.moveTo(px,py);for(let k=0;k<5;k++){px+=(Math.random()-.5)*60;py+=(Math.random()-.5)*60;x.lineTo(px,py);}x.stroke();}});
 const T_side=cnv(256,(x,s)=>{x.fillStyle='#b7bcc2';x.fillRect(0,0,s,s);x.strokeStyle='#8a8f96';x.lineWidth=3;for(let i=0;i<=4;i++){x.fillRect(i*64,0,3,s);x.fillRect(0,i*64,s,3);}});
 const T_snow=cnv(256,(x,s)=>{x.fillStyle='#e8ecef';x.fillRect(0,0,s,s);x.fillStyle='rgba(160,180,200,.25)';for(let i=0;i<10;i++){x.beginPath();x.ellipse(Math.random()*s,Math.random()*s,20+Math.random()*30,8+Math.random()*12,Math.random()*3,0,7);x.fill();}});
+const T_grass=cnv(256,(x,s)=>{x.fillStyle='#657b55';x.fillRect(0,0,s,s);for(let i=0;i<90;i++){x.fillStyle=i%2?'rgba(120,145,90,.22)':'rgba(38,67,43,.18)';x.beginPath();x.ellipse(Math.random()*s,Math.random()*s,8+Math.random()*24,5+Math.random()*17,Math.random()*3,0,7);x.fill();}});
+const T_water=cnv(256,(x,s)=>{x.fillStyle='#617f91';x.fillRect(0,0,s,s);x.strokeStyle='rgba(220,235,245,.2)';x.lineWidth=2;for(let y=8;y<s;y+=16){x.beginPath();for(let px=0;px<=s;px+=24)x.lineTo(px,y+Math.sin(px*.05+y)*2);x.stroke();}});
+T_snow.repeat.set(400,400);T_grass.repeat.set(400,400);T_water.repeat.set(24,24);
 const T_tile=cnv(256,(x,s)=>{x.fillStyle='#d8dade';x.fillRect(0,0,s,s);x.fillStyle='#c4c8cd';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2)x.fillRect(i*64,j*64,64,64);});
 const T_metal=cnv(256,(x,s)=>{x.fillStyle='#9aa0a8';x.fillRect(0,0,s,s);for(let i=0;i<s;i+=2){x.fillStyle=i%4?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';x.fillRect(i,0,1,s);}});
 const T_door=cnv(128,(x,s)=>{x.fillStyle='#5a2a2a';x.fillRect(0,0,s,s);x.fillStyle='rgba(255,255,255,.15)';x.fillRect(s*.3,s*.12,s*.4,s*.2);x.fillStyle='rgba(0,0,0,.3)';x.fillRect(0,s*.5,s,3);});
@@ -197,7 +200,7 @@ const SERIES=[{m:facadeTex(T_panel,'#25313d',1,0)},{m:facadeTex(T_plaster,'#2a3a
 const facadeMats=SERIES.map(s=>new THREE.MeshStandardMaterial({map:s.m,side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:litTex(),emissiveIntensity:0,vertexColors:true,roughness:.8}));
 const roofMat=new THREE.MeshStandardMaterial({color:0xe8ecef,vertexColors:true,roughness:.7});
 const parkMat=new THREE.MeshStandardMaterial({color:0xc7ccd1,roughness:.95});
-const waterMat=new THREE.MeshStandardMaterial({color:0x5a7186,roughness:.05,metalness:.4,transparent:true,opacity:.85});
+const waterMat=new THREE.MeshStandardMaterial({map:T_water,color:0x5a7186,roughness:.25,metalness:.15,transparent:true,opacity:.85});
 const sideMat=new THREE.MeshStandardMaterial({map:T_side,color:0xffffff,roughness:.85});
 const curbMat=new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:.7});
 const asphaltMat=new THREE.MeshStandardMaterial({map:T_asphalt,color:0xffffff,roughness:.9});
@@ -210,15 +213,15 @@ function loadImg(u){return new Promise(r=>{const i=new Image();i.crossOrigin='an
 const[gr,wa]=await Promise.all([loadImg(B+'textures/terrain/grasslight-big.jpg'),loadImg(B+'textures/water.jpg')]);
 if(gr){grassTex=new THREE.Texture(gr);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.colorSpace=THREE.SRGBColorSpace;grassTex.repeat.set(400,400);applySeason();}
 if(wa){waterTex=new THREE.Texture(wa);waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping;waterTex.colorSpace=THREE.SRGBColorSpace;waterTex.repeat.set(24,24);waterMat.map=waterTex;waterMat.needsUpdate=true;}})();
-function applySeason(){const w=S.snow;ground.material.map=w?T_snow:grassTex;ground.material.needsUpdate=true;roofMat.color.setHex(w?0xe8ecef:0x3c3f42);parkMat.color.setHex(w?0xc7ccd1:0x4a5a44);sideMat.color.setHex(w?0xffffff:0xd0d4d8);waterMat.color.setHex(w?0x8fa8bc:0xffffff);crownMat.color.setHex(w?0x6b6257:0x3f6b35);spruceMat.color.setHex(w?0x2e4a38:0x2f5d3a);}
-const QUERY='[out:json][timeout:240];(way["building"]('+BBOX.join(',')+');rel["building"]('+BBOX.join(',')+');way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|path|steps)$"]('+BBOX.join(',')+');way["railway"~"^(rail|light_rail)$"]('+BBOX.join(',')+');way["railway"~"^(station|halt)$"]('+BBOX.join(',')+');node["railway"~"^(station|halt)$"]('+BBOX.join(',')+');node["public_transport"="station"]('+BBOX.join(',')+');node["highway"="bus_stop"]('+BBOX.join(',')+');way["natural"="water"]('+BBOX.join(',')+');way["waterway"="riverbank"]('+BBOX.join(',')+');way["leisure"~"^(park|garden)$"]('+BBOX.join(',')+');way["landuse"~"^(forest|grass|meadow|recreation_ground)$"]('+BBOX.join(',')+'););out geom;';
+function applySeason(){const w=S.snow;ground.material.map=w?T_snow:(grassTex||T_grass);ground.material.needsUpdate=true;roofMat.color.setHex(w?0xe8ecef:0x3c3f42);parkMat.color.setHex(w?0xc7ccd1:0x4a5a44);sideMat.color.setHex(w?0xffffff:0xd0d4d8);waterMat.color.setHex(w?0x8fa8bc:0xffffff);crownMat.color.setHex(w?0x6b6257:0x3f6b35);}
+const QUERY='[out:json][timeout:240];(way["building"]('+BBOX.join(',')+');rel["building"]('+BBOX.join(',')+');way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|path|steps)$"]('+BBOX.join(',')+');way["railway"~"^(rail|light_rail|subway)$"]('+BBOX.join(',')+');way["railway"~"^(station|halt)$"]('+BBOX.join(',')+');node["railway"~"^(station|halt)$"]('+BBOX.join(',')+');node["public_transport"="station"]('+BBOX.join(',')+');node["highway"="bus_stop"]('+BBOX.join(',')+');way["natural"="water"]('+BBOX.join(',')+');way["waterway"="riverbank"]('+BBOX.join(',')+');way["leisure"~"^(park|garden)$"]('+BBOX.join(',')+');way["landuse"~"^(forest|grass|meadow|recreation_ground)$"]('+BBOX.join(',')+'););out geom;';
 const MIRRORS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('msk',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);}catch(e){r(null);}});}
 async function cGet(k){const d=await idb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);}catch(e){r(null);}});}
 async function cPut(k,v){const d=await idb();if(!d)return;try{d.transaction('kv','readwrite').objectStore('kv').put(v,k);}catch(e){}}
 const RW={motorway:14,trunk:12,primary:10,secondary:8,tertiary:6,residential:5,unclassified:5,living_street:4,service:3,pedestrian:3,footway:1.8,path:1.4,steps:2};
 const WALKS=new Set(['residential','living_street','service','pedestrian','footway','path','steps']);
-function process(osm){const D={b:[],r:[],rail:[],stations:[],w:[],g:[]};
+function process(osm){const D={b:[],r:[],rail:[],railTunnel:[],stations:[],w:[],g:[]};
 for(const el of osm.elements||[]){const t=el.tags||{};
  if(el.type==='node'&&el.lat!==undefined&&el.lon!==undefined&&t.name&&(t.railway==='station'||t.railway==='halt'||t.public_transport==='station'||t.highway==='bus_stop')){const p=proj(el.lat,el.lon);D.stations.push({name:t.name,kind:t.highway==='bus_stop'?'bus':'rail',x:p[0],z:p[1]});}
  else if(el.type==='way'&&el.geometry?.length&&t.name&&(t.railway==='station'||t.railway==='halt')){const p=el.geometry.map(q=>proj(q.lat,q.lon));D.stations.push({name:t.name,kind:'rail',x:p.reduce((v,q)=>v+q[0],0)/p.length,z:p.reduce((v,q)=>v+q[1],0)/p.length});continue;}
@@ -228,7 +231,7 @@ for(const el of osm.elements||[]){const t=el.tags||{};
   const addr=t['addr:street']?(t['addr:street']+(t['addr:housenumber']?', '+t['addr:housenumber']:'')):null;
   D.b.push([Math.max(h,3),s,pts,addr,cx,cz,area]);}
  else if(el.geometry&&el.geometry.length>1&&t.highway&&RW[t.highway]){const pts=el.geometry.map(p=>proj(p.lat,p.lon));D.r.push([RW[t.highway],pts,t.name||'',t.highway,!!t.bridge,(t.tunnel==='yes'||+(t.layer||0)<0)]);}
- else if(el.geometry&&el.geometry.length>1&&t.railway)D.rail.push(el.geometry.map(p=>proj(p.lat,p.lon)));
+ else if(el.geometry&&el.geometry.length>1&&t.railway){const pts=el.geometry.map(p=>proj(p.lat,p.lon));if(t.railway==='subway'||t.tunnel==='yes'||+(t.layer||0)<0)D.railTunnel.push(pts);else D.rail.push(pts);}
  else if(el.geometry&&el.geometry.length>2&&(t.natural==='water'||t.waterway==='riverbank'))D.w.push(el.geometry.map(p=>proj(p.lat,p.lon)));
  else if(el.geometry&&el.geometry.length>2&&(t.leisure||t.landuse))D.g.push(el.geometry.map(p=>proj(p.lat,p.lon)));}
 return D;}
@@ -249,18 +252,18 @@ for(let i=0;i<segments;i++){const path=findRoutePath(graph,anchors[i],anchors[(i
 for(let j=points.length?1:0;j<path.length;j++){const p=path[j],prev=points[points.length-1];if(prev&&Math.hypot(p[0]-prev[0],p[1]-prev[1])<.1)continue;points.push(p);if(points.length>1)cum.push(cum[cum.length-1]+Math.hypot(p[0]-prev[0],p[1]-prev[1]));}
 waypointDistances[i+1]=cum[cum.length-1];}
 return{points,cum,length:cum[cum.length-1],waypointDistances};}
-function alignTransitStations(D){const norm=s=>s.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^а-я0-9]/g,'');
+function alignTransitStations(D){D.railTunnel=D.railTunnel||[];const norm=s=>s.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^а-я0-9]/g,'');
 const stations=D.stations||[];
 const roadTypes=new Set(['motorway','trunk','primary','secondary','tertiary','unclassified','residential','living_street','service']);
-const railGraph=buildRouteGraph(D.rail),roadGraph=buildRouteGraph(D.r.filter(r=>roadTypes.has(r[3])).map(r=>r[1]));
+const railGraph=buildRouteGraph(D.rail),metroGraph=buildRouteGraph(D.rail.concat(D.railTunnel)),roadGraph=buildRouteGraph(D.r.filter(r=>roadTypes.has(r[3])).map(r=>r[1]));
 for(const r of ROUTES){for(const p of r.pts){const q=proj(p.la,p.lo);let best=null,bd=r.kind==='bus'?160:500;
 if(r.kind==='bus'){for(const s of stations){if(s.kind!=='bus')continue;const d=Math.hypot(q[0]-s.x,q[1]-s.z);if(d<bd){bd=d;best=s;}}
 if(!best){for(const[,pts]of D.r)for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz,t=clamp(L2?((q[0]-a[0])*dx+(q[1]-a[1])*dz)/L2:0,0,1),x=a[0]+dx*t,z=a[1]+dz*t,d=Math.hypot(q[0]-x,q[1]-z);if(d<bd){bd=d;best={x,z};}}}}
 else{const name=norm(p.n||'');bd=Infinity;for(const s of stations){if(s.kind!=='rail'||norm(s.name)!==name)continue;const d=Math.hypot(q[0]-s.x,q[1]-s.z);if(d<bd){bd=d;best=s;}}}
 if(best){const[la,lo]=unproj(best.x,best.z);p.la=la;p.lo=lo;}}
-const network=routeOnNetwork(r.pts,r.kind==='bus'?roadGraph:railGraph,r.loop);
-if(network){r.xy=network.points;r.cum=network.cum;r.L=network.length;}
-else{r.xy=r.pts.map(p=>proj(p.la,p.lo));if(r.loop)r.xy.push(r.xy[0]);r.cum=[0];for(let i=1;i<r.xy.length;i++)r.cum.push(r.cum[i-1]+Math.hypot(r.xy[i][0]-r.xy[i-1][0],r.xy[i][1]-r.xy[i-1][1]));r.L=r.cum[r.cum.length-1];}
+const network=routeOnNetwork(r.pts,r.kind==='bus'?roadGraph:r.kind==='metro'?metroGraph:railGraph,r.loop);
+if(network){r.pathSource='OSM';r.xy=network.points;r.cum=network.cum;r.L=network.length;}
+else{r.pathSource='fallback';r.xy=r.pts.map(p=>proj(p.la,p.lo));if(r.loop)r.xy.push(r.xy[0]);r.cum=[0];for(let i=1;i<r.xy.length;i++)r.cum.push(r.cum[i-1]+Math.hypot(r.xy[i][0]-r.xy[i-1][0],r.xy[i][1]-r.xy[i-1][1]));r.L=r.cum[r.cum.length-1];}
 r.stops=[];r.pts.forEach((p,i)=>{if(p.n){const s=network?network.waypointDistances[i]:r.cum[i];r.stops.push({name:p.n,s,x:r.xy[network?Math.max(0,r.cum.findIndex(d=>d>=s)):i][0],z:r.xy[network?Math.max(0,r.cum.findIndex(d=>d>=s)):i][1]});}});}}
 let HGRID=null,HN=256;
 async function loadHeight(){try{loadStage('Качаю рельеф SRTM…',55);const z=13,n=1<<z;
@@ -280,6 +283,23 @@ function arrMesh(p,n,u,mat,c){const g=new THREE.BufferGeometry();g.setAttribute(
 function triPoly(pts,y,p,n){const sh=new THREE.Shape(pts.map(q=>new THREE.Vector2(q[0],-q[1])));const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const P=g.attributes.position,I=g.index;for(let i=0;i<I.count;i++){const k=I.getX(i);p.push(P.getX(k),y,P.getZ(k));n.push(0,1,0);}g.dispose();}
 function flatPolys(polys,y,mat){const p=[],n=[];for(const pts of polys){try{triPoly(pts,y,p,n);}catch(e){}}const m=arrMesh(p,n,null,mat);if(HGRID){const P=m.geometry.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,heightAt(P.getX(i),P.getZ(i))+y);P.needsUpdate=true;}return m;}
 function ribbon(lines,y,mat){const p=[],n=[],u=[];for(const ln of lines){const w=ln[0],pts=ln[1];let cum=0;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.01)continue;const px=-dz/L*w/2,pz=dx/L*w/2,v=[[a[0]+px,a[1]+pz],[b[0]+px,b[1]+pz],[b[0]-px,b[1]-pz],[a[0]-px,a[1]-pz]],uv=[[cum/6,0],[(cum+L)/6,0],[(cum+L)/6,w/6],[cum/6,w/6]];for(const k of[0,1,2,0,2,3]){const yy=heightAt(v[k][0],v[k][1])+y;p.push(v[k][0],yy,v[k][1]);n.push(0,1,0);u.push(uv[k][0],uv[k][1]);}cum+=L;}}return arrMesh(p,n,u,mat);}
+function tunnelDepthAt(T,s){const rampLen=Math.min(14,T.length/3);return T.depth*clamp(Math.min(s,T.length-s)/Math.max(rampLen,.01),0,1);}
+function addTunnelPortal(T,atEnd){const s=atEnd?T.segs[T.segs.length-1]:T.segs[0],x=atEnd?s.bx:s.ax,z=atEnd?s.bz:s.az,dx=(atEnd?1:-1)*(s.bx-s.ax)/s.L,dz=(atEnd?1:-1)*(s.bz-s.az)/s.L,y=heightAt(x,z),yaw=Math.atan2(dx,dz),dark=new THREE.MeshBasicMaterial({color:0x101318,side:THREE.DoubleSide}),stone=new THREE.MeshStandardMaterial({color:0x666a70,roughness:.9});
+const face=new THREE.Mesh(new THREE.PlaneGeometry(T.width,3.4),dark);face.position.set(x,y+1.7,z);face.rotation.y=yaw;scene.add(face);
+for(const side of[-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.45,3.6,.6),stone);post.position.set(x+Math.cos(yaw)*side*(T.width/2+.25),y+1.8,z-Math.sin(yaw)*side*(T.width/2+.25));scene.add(post);}
+const lintel=new THREE.Mesh(new THREE.BoxGeometry(T.width+.9,.45,.65),stone);lintel.position.set(x,y+3.6,z);lintel.rotation.y=yaw;scene.add(lintel);}
+function buildTunnel(w,pts,depth,rail=false){const T={w,pts,segs:[],length:0,depth,width:rail?Math.max(6.5,w):clamp(w+1,3.6,14),height:depth-1.2,rail};
+for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.1)continue;T.segs.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],L,start:T.length});T.length+=L;}
+if(!T.segs.length)return;TUNNELS.push(T);
+const floorMat=new THREE.MeshStandardMaterial({map:rail?T_tile:T_asphalt,roughness:.8}),wallMat=new THREE.MeshStandardMaterial({map:T_plasterIn,roughness:.85}),ceilingMat=new THREE.MeshStandardMaterial({color:0x555a60,roughness:.9}),lampMat=new THREE.MeshBasicMaterial({color:0xffe4a8});
+for(const s of T.segs){const dx=(s.bx-s.ax)/s.L,dz=(s.bz-s.az)/s.L,yaw=Math.atan2(dx,dz),steps=Math.max(1,Math.ceil(s.L/16));
+for(let k=0;k<steps;k++){const t0=k/steps,t1=(k+1)/steps,tm=(t0+t1)/2,L=s.L/steps,x=s.ax+(s.bx-s.ax)*tm,z=s.az+(s.bz-s.az)*tm,along=s.start+s.L*tm,dep=tunnelDepthAt(T,along),base=heightAt(x,z)-dep,top=heightAt(x,z)-dep*1.2/T.depth,mid=(base+top)/2;
+const floor=new THREE.Mesh(new THREE.BoxGeometry(T.width,.18,L+.04),floorMat);floor.position.set(x,base-.08,z);floor.rotation.y=yaw;scene.add(floor);
+const ceiling=new THREE.Mesh(new THREE.BoxGeometry(T.width,.18,L+.04),ceilingMat);ceiling.position.set(x,top+.09,z);ceiling.rotation.y=yaw;scene.add(ceiling);
+for(const side of[-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.25,Math.max(.5,top-base),L+.04),wallMat);wall.position.set(x+Math.cos(yaw)*side*(T.width/2-.12),mid,z-Math.sin(yaw)*side*(T.width/2-.12));wall.rotation.y=yaw;scene.add(wall);}
+if(rail)for(const side of[-1,1]){const track=new THREE.Mesh(new THREE.BoxGeometry(.12,.13,L),new THREE.MeshStandardMaterial({color:0x62666b,metalness:.65,roughness:.35}));track.position.set(x+Math.cos(yaw)*side*.72,base+.12,z-Math.sin(yaw)*side*.72);track.rotation.y=yaw;scene.add(track);}
+if(Math.floor(along/8)!==Math.floor((along-L)/8)){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.55,.06,.45),lampMat);lamp.position.set(x,top-.12,z);lamp.rotation.y=yaw;scene.add(lamp);}}}
+addTunnelPortal(T,false);addTunnelPortal(T,true);}
 const collGrid=new Map(),roadGrid=new Map(),CELL=60,RCELL=80;
 let BRIDGES=[],TUNNELS=[],CARS=[];
 function buildCity(D){const P=SERIES.map(()=>({p:[],n:[],u:[],c:[]})),roof={p:[],n:[],c:[]},shad=[];
@@ -307,34 +327,33 @@ BRIDGES=brs.map(([w,pts])=>{const mid=pts[Math.floor(pts.length/2)];let overW=fa
 const deck=heightAt(mid[0],mid[1])+(overW?4.5:6.5);const B={w,pts,deck,segs:[],length:0};
 for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);B.segs.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],L,start:B.length});B.length+=L;}
 return B;});
-for(const B of BRIDGES){
-const rb=ribbon(B.segs.map(s2=>[B.w+1.0,[[s2.ax,s2.az],[s2.bx,s2.bz]]]),0,asphaltMat);{const p=rb.geometry.attributes.position;for(let i=0;i<p.count;i++){const t=bridgeLiftRaw(p.getX(i),p.getZ(i),B);p.setY(i,heightAt(p.getX(i),p.getZ(i))+(t===null?.05:t)+.05);}p.needsUpdate=true;}rb.castShadow=true;scene.add(rb);
+for(const B of BRIDGES){const edgePavement=[],centerMarks=[];
+const rb=ribbon(B.segs.map(s2=>[B.w+2.2,[[s2.ax,s2.az],[s2.bx,s2.bz]]]),0,asphaltMat);{const p=rb.geometry.attributes.position;for(let i=0;i<p.count;i++){const h=bridgeLiftRaw(p.getX(i),p.getZ(i),B);p.setY(i,heightAt(p.getX(i),p.getZ(i))+(h===null?.05:h)+.05);}p.needsUpdate=true;}rb.castShadow=true;scene.add(rb);
 for(const s2 of B.segs){const dx=s2.bx-s2.ax,dz=s2.bz-s2.az,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;
-for(const sd of[-1,1]){const off=[[s2.ax+nx*(B.w/2+.4)*sd,s2.az+nz*(B.w/2+.4)*sd],[s2.bx+nx*(B.w/2+.4)*sd,s2.bz+nz*(B.w/2+.4)*sd]];const par=ribbon([[.3,off]],0,curbMat);const p=par.geometry.attributes.position;for(let i=0;i<p.count;i++){p.setY(i,heightAt(p.getX(i),p.getZ(i))+bridgeLiftRaw(p.getX(i),p.getZ(i),B)+1.1);}p.needsUpdate=true;scene.add(par);}
-for(let t=10;t<L;t+=25){const px=s2.ax+dx*t/L,pz=s2.az+dz*t/L,h=bridgeLiftRaw(px,pz,B);if(h===null||h<2)continue;const pier=new THREE.Mesh(new THREE.CylinderGeometry(.7,.9,h,8),new THREE.MeshStandardMaterial({color:0x777b80,roughness:.8}));pier.position.set(px,heightAt(px,pz)+h/2,pz);pier.castShadow=true;scene.add(pier);}}}
-for(const[w,pts]of tun){TUNNELS.push({w,pts,segs:[]});
-for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,nx=-dz,nz=dx;TUNNELS[TUNNELS.length-1].segs.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],L});
-const y0=heightAt((a[0]+b[0])/2,(a[1]+b[1])/2)-4.2;
-const fl=new THREE.Mesh(new THREE.BoxGeometry(3.4,.2,L),new THREE.MeshStandardMaterial({map:T_tile,roughness:.6}));fl.position.set((a[0]+b[0])/2,y0+.1,(a[1]+b[1])/2);fl.rotation.y=Math.atan2(dx,dz);scene.add(fl);
-const ce=new THREE.Mesh(new THREE.BoxGeometry(3.4,.2,L),new THREE.MeshStandardMaterial({color:0x8a8d90,roughness:.8}));ce.position.set((a[0]+b[0])/2,y0+2.7,(a[1]+b[1])/2);ce.rotation.y=Math.atan2(dx,dz);scene.add(ce);
-for(const sd of[-1,1]){const wl=new THREE.Mesh(new THREE.BoxGeometry(.25,2.6,L),new THREE.MeshStandardMaterial({map:T_plasterIn}));wl.position.set((a[0]+b[0])/2+nx*1.7*sd,y0+1.4,(a[1]+b[1])/2+nz*1.7*sd);wl.rotation.y=Math.atan2(dx,dz);scene.add(wl);}
-for(let t=4;t<L;t+=8){const lm=new THREE.Mesh(new THREE.BoxGeometry(.5,.06,.5),new THREE.MeshBasicMaterial({color:0xfff2cc}));lm.position.set(a[0]+dx*t,y0+2.55,a[1]+dz*t);scene.add(lm);}}}
+for(const sd of[-1,1]){const off=[[s2.ax+nx*(B.w/2+.5)*sd,s2.az+nz*(B.w/2+.5)*sd],[s2.bx+nx*(B.w/2+.5)*sd,s2.bz+nz*(B.w/2+.5)*sd]];edgePavement.push([.9,off]);
+const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,.9,L),new THREE.MeshStandardMaterial({color:0x777d82,roughness:.75}));rail.position.set((s2.ax+s2.bx)/2+nx*(B.w/2+1.0)*sd,heightAt((s2.ax+s2.bx)/2,(s2.az+s2.bz)/2)+.5+bridgeLiftRaw((s2.ax+s2.bx)/2,(s2.az+s2.bz)/2,B),(s2.az+s2.bz)/2+nz*(B.w/2+1.0)*sd);rail.rotation.y=Math.atan2(dx,dz);scene.add(rail);}
+for(let t=2;t<L;t+=10){const t1=Math.min(t+4,L);if(t1-t>.5)centerMarks.push([.2,[[s2.ax+dx*t/L,s2.az+dz*t/L],[s2.ax+dx*t1/L,s2.az+dz*t1/L]]]);}
+for(let t=10;t<L;t+=25){const px=s2.ax+dx*t/L,pz=s2.az+dz*t/L,h=bridgeLiftRaw(px,pz,B);if(h===null||h<2)continue;const pier=new THREE.Mesh(new THREE.CylinderGeometry(.7,.9,h,8),new THREE.MeshStandardMaterial({color:0x777b80,roughness:.8}));pier.position.set(px,heightAt(px,pz)+h/2,pz);pier.castShadow=true;scene.add(pier);}}
+const pavement=ribbon(edgePavement,0,sideMat);for(let i=0;i<pavement.geometry.attributes.position.count;i++){const p=pavement.geometry.attributes.position,h=bridgeLiftRaw(p.getX(i),p.getZ(i),B);p.setY(i,heightAt(p.getX(i),p.getZ(i))+(h===null?0:h)+.12);}pavement.geometry.attributes.position.needsUpdate=true;scene.add(pavement);
+if(centerMarks.length){const marks=ribbon(centerMarks,0,markMat);for(let i=0;i<marks.geometry.attributes.position.count;i++){const p=marks.geometry.attributes.position,h=bridgeLiftRaw(p.getX(i),p.getZ(i),B);p.setY(i,heightAt(p.getX(i),p.getZ(i))+(h===null?0:h)+.1);}marks.geometry.attributes.position.needsUpdate=true;scene.add(marks);}}
+for(const[w,pts]of tun)buildTunnel(w,pts,4.2);
+for(const pts of D.railTunnel||[])buildTunnel(6.5,pts,6,true);
 for(const[w,pts,name,type]of D.r){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const steps=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/RCELL));for(let k=0;k<=steps;k++){const ck=Math.floor(lerp(a[0],b[0],k/steps)/RCELL)+'_'+Math.floor(lerp(a[1],b[1],k/steps)/RCELL);if(!roadGrid.has(ck))roadGrid.set(ck,[]);roadGrid.get(ck).push({ax:a[0],az:a[1],bx:b[0],bz:b[1],w,type});}}}
 return D.b.length;}
 function pip(pts,x,z){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}return ins;}
 function bridgeLiftRaw(x,z,B){let best=null,bd=1e9,along=0;for(const s2 of B.segs){const dx=s2.bx-s2.ax,dz=s2.bz-s2.az,L2=dx*dx+dz*dz;let t=L2?((x-s2.ax)*dx+(z-s2.az)*dz)/L2:0;t=clamp(t,0,1);const qx=s2.ax+dx*t,qz=s2.az+dz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;best=s2;along=s2.start+s2.L*t;}}
 if(!best||bd>B.w/2+1.2)return null;const rampLen=Math.min(12,B.length/4),ramp=clamp(Math.min(along,B.length-along)/Math.max(rampLen,.01),0,1);return(B.deck-heightAt(x,z))*ramp;}
-function tunnelLiftRaw(x,z,T){let bd=1e9,dA=1e9,dB=1e9;for(const s2 of T.segs){const dx=s2.bx-s2.ax,dz=s2.bz-s2.az,L2=dx*dx+dz*dz;let t=L2?((x-s2.ax)*dx+(z-s2.az)*dz)/L2:0;t=clamp(t,0,1);const qx=s2.ax+dx*t,qz=s2.az+dz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;dA=Math.hypot(qx-s2.ax,qz-s2.az);dB=Math.hypot(s2.bx-qx,s2.bz-qz);}}
-if(bd>2.4)return null;const ramp=clamp(1-Math.min(dA,dB)/8,0,1);return(-4.2)*ramp;}
+function tunnelLiftRaw(x,z,T){let bd=1e9,along=0;for(const s2 of T.segs){const dx=s2.bx-s2.ax,dz=s2.bz-s2.az,L2=dx*dx+dz*dz;let t=L2?((x-s2.ax)*dx+(z-s2.az)*dz)/L2:0;t=clamp(t,0,1);const qx=s2.ax+dx*t,qz=s2.az+dz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;along=s2.start+s2.L*t;}}
+if(bd>T.width/2+1.2)return null;return-tunnelDepthAt(T,along);}
 function liftAt(x,z){for(const B of BRIDGES){const l=bridgeLiftRaw(x,z,B);if(l!==null)return l+.05;}
 for(const T of TUNNELS){const l=tunnelLiftRaw(x,z,T);if(l!==null)return l;}
 for(const c of CARS){const[lat,lng]=c.lat(x,z);if(Math.abs(lat)<.95&&Math.abs(lng)<2.1)return 1.35;}
 const ix=Math.floor(x/RCELL),iz=Math.floor(z/RCELL);let best=0,bd=1e9;
 for(let gx=ix-1;gx<=ix+1;gx++)for(let gz=iz-1;gz<=iz+1;gz++){const arr=roadGrid.get(gx+'_'+gz);if(!arr)continue;for(const s2 of arr){const dx=s2.bx-s2.ax,dz=s2.bz-s2.az,L2=dx*dx+dz*dz;let t=L2?((x-s2.ax)*dx+(z-s2.az)*dz)/L2:0;t=clamp(t,0,1);const d=Math.hypot(x-(s2.ax+dx*t),z-(s2.az+dz*t));if(d<bd){bd=d;best=d<s2.w/2?.04:d<s2.w/2+2.2?.15:0;}}}
 return best;}
-function collide(px,pz,r){for(let pass=0;pass<4;pass++){let moved=false;const ix=Math.floor(px/CELL),iz=Math.floor(pz/CELL);
+function collide(px,pz,r){for(let pass=0;pass<8;pass++){let moved=false;const ix=Math.floor(px/CELL),iz=Math.floor(pz/CELL),seen=new Set();
 for(let gx=ix-1;gx<=ix+1;gx++)for(let gz=iz-1;gz<=iz+1;gz++){const arr=collGrid.get(gx+'_'+gz);if(!arr)continue;
-for(const bi of arr){const b=DATA.b[bi],pts=b[2],cx=b[4],cz=b[5];let inside=false,best=1e9,bx=0,bz=0;
+for(const bi of arr){if(seen.has(bi))continue;seen.add(bi);const b=DATA.b[bi],pts=b[2],cx=b[4],cz=b[5];let inside=false,best=1e9,bx=0,bz=0;
 for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];
 if((zi>pz)!==(zj>pz)&&px<(xj-xi)*(pz-zi)/(zj-zi)+xi)inside=!inside;
 const dx=xj-xi,dz=zj-zi,L2=dx*dx+dz*dz;let t=L2?((px-xi)*dx+(pz-zi)*dz)/L2:0;t=clamp(t,0,1);const qx=xi+dx*t,qz=zi+dz*t,d=(px-qx)**2+(pz-qz)**2;if(d<best){best=d;bx=qx;bz=qz;}}
@@ -342,6 +361,13 @@ const d=Math.sqrt(best);if(!inside&&d>=r)continue;let dx=inside?bx-px:px-bx,dz=i
 if(L<1e-6){dx=bx-cx;dz=bz-cz;L=Math.hypot(dx,dz)||1;}
 const push=(inside?r+.05:r-d+.05)/L;px=bx+dx*push;pz=bz+dz*push;moved=true;}}
 if(!moved)break;}return[px,pz];}
+function buildingClear(px,pz,r){const ix=Math.floor(px/CELL),iz=Math.floor(pz/CELL),seen=new Set();
+for(let gx=ix-1;gx<=ix+1;gx++)for(let gz=iz-1;gz<=iz+1;gz++){const arr=collGrid.get(gx+'_'+gz);if(!arr)continue;for(const bi of arr){if(seen.has(bi))continue;seen.add(bi);const pts=DATA.b[bi][2];let inside=false,best=Infinity;
+for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if((zi>pz)!==(zj>pz)&&px<(xj-xi)*(pz-zi)/(zj-zi)+xi)inside=!inside;
+const dx=xj-xi,dz=zj-zi,L2=dx*dx+dz*dz,t=L2?clamp(((px-xi)*dx+(pz-zi)*dz)/L2,0,1):0,d=Math.hypot(px-(xi+dx*t),pz-(zi+dz*t));if(d<best)best=d;}
+if(inside||best<r)return false;}}return true;}
+function safeSpawn(x,z,r){let p=collide(x,z,r);if(buildingClear(p[0],p[1],r))return p;
+for(let ring=2;ring<=64;ring+=2)for(let i=0;i<24;i++){const a=i*Math.PI/12,q=collide(x+Math.cos(a)*ring,z+Math.sin(a)*ring,r);if(buildingClear(q[0],q[1],r))return q;}return null;}
 let scatter=null;
 function buildScatter(){if(scatter){for(const m of scatter.meshes){scene.remove(m);m.geometry.dispose();}scatter=null;}
 const meshes=[],d=new THREE.Object3D(),nT=S.q==='low'?500:S.q==='high'?1800:1000,polys=DATA.g.filter(p=>p.length>2),trunks=[],dec=[],spr=[];let guard=0;
@@ -450,13 +476,14 @@ const n=r.kind==='bus'?3:2;
 for(let i=0;i<n;i++){const v=makeVehicle(r.kind);vehicles.push({r,veh:v,s:r.loop?r.L/n*i:r.L/(n+1)*(i+1),dir:r.loop?1:i%2?1:-1,v:0,state:'run',dwellT:0,stopI:i%r.stops.length,riding:false});}}}
 function say(t){if(!S.snd)return;try{if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.rate=1.05;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function targetStop(V){const st=V.r.stops;if(V.r.loop)return st[(V.stopI+1)%st.length];
-if(V.dir>0){for(const s of st)if(s.s>V.s+2)return s;return null;}for(let i=st.length-1;i>=0;i--)if(st[i].s<V.s-2)return st[i];return null;}
+if(V.dir>0){for(const s of st)if(s.s>V.s+.15)return s;return null;}for(let i=st.length-1;i>=0;i--)if(st[i].s<V.s-.15)return st[i];return null;}
 function updateVehicles(dt){for(const V of vehicles){const r=V.r;
 if(V.state==='dwell'){V.dwellT-=dt;V.v=0;if(V.dwellT<=0){V.state='run';const nx2=targetStop(V);if(nx2)say('Осторожно, двери закрываются. Следующая станция — '+nx2.name);}}
-else{const tg=targetStop(V),dist=tg?(r.loop&&tg.s<V.s?tg.s+r.L-V.s:Math.abs(tg.s-V.s)):1e9;const want=Math.min(r.cruise,Math.sqrt(2*r.accel*Math.max(dist-4,0)));
-V.v=V.v<want?Math.min(want,V.v+r.accel*dt):Math.max(want,V.v-r.accel*1.6*dt);V.s+=V.v*dt*V.dir;
+else{const tg=targetStop(V),dist=tg?(r.loop?(V.dir>0?(tg.s-V.s+r.L)%r.L:(V.s-tg.s+r.L)%r.L):Math.abs(tg.s-V.s)):1e9;const want=Math.min(r.cruise,Math.sqrt(2*r.accel*Math.max(dist-1.2,0)));
+V.v=V.v<want?Math.min(want,V.v+r.accel*dt):Math.max(want,V.v-r.accel*1.6*dt);const beforeS=V.s,stepDist=V.v*dt;V.s+=stepDist*V.dir;
 if(r.loop){if(V.s>r.L)V.s-=r.L;if(V.s<0)V.s+=r.L;}else{if(V.s>r.L){V.s=r.L;V.dir=-1;}if(V.s<0){V.s=0;V.dir=1;}}
-if(tg&&Math.abs(tg.s-V.s)<1.5&&V.v<2){V.state='dwell';V.dwellT=r.dwell;V.stopI=r.stops.indexOf(tg);say('Станция '+tg.name);metroChime();if(V.riding)toast('🚉 '+tg.name);}}
+const toStop=tg&&r.loop?(V.dir>0?(tg.s-beforeS+r.L)%r.L:(beforeS-tg.s+r.L)%r.L):tg?Math.abs(tg.s-V.s):Infinity;
+if(tg&&toStop<1.5+(r.loop?stepDist:0)&&V.v<2){V.s=tg.s;V.v=0;V.state='dwell';V.dwellT=r.dwell;V.stopI=r.stops.indexOf(tg);say('Станция '+tg.name);metroChime();if(V.riding)toast('🚉 '+tg.name);}}
 const p=routePos(r,V.s);V.x=p.x;V.z=p.z;V.yaw=p.yaw+(V.dir<0?Math.PI:0);const gy=heightAt(p.x,p.z)+liftAt(p.x,p.z);
 V.veh.group.position.set(p.x,gy,p.z);V.veh.group.rotation.y=V.yaw;}}
 let riding=null,rideLook={y:0,x:0},INT=null;
@@ -520,7 +547,7 @@ const player=new THREE.Vector3(start[0],1.65,start[1]);
 let yaw=Math.PI,pitch=0,flying=false,bob=0,stepT=0,curLift=0,jumpOff=0,vy=0,jumpHeld=false,roofMode=false,roofY=0,roofBi=-1;
 const EYE=1.65,keys={};
 function lock(){try{const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
-function teleport(x,z){const[px,pz]=collide(x,z,.45);curLift=liftAt(px,pz);player.set(px,heightAt(px,pz)+curLift+EYE,pz);flying=false;jumpOff=0;vy=0;roofMode=false;roofBi=-1;}
+function teleport(x,z){const safe=safeSpawn(x,z,.45);if(!safe){toast('Не удалось найти свободное место рядом.',true);return false;}const[px,pz]=safe;curLift=liftAt(px,pz);player.set(px,heightAt(px,pz)+curLift+EYE,pz);flying=false;jumpOff=0;vy=0;roofMode=false;roofBi=-1;return true;}
 function setMode(m){mode=m;const act=m==='walk'||m==='ride'||m==='inside';
 $('cross').classList.toggle('hide',!act);$('radar').classList.toggle('hide',!act);$('hud').classList.toggle('hide',!act);
 $('minimap').classList.toggle('hide',m==='load');$('topbar').classList.toggle('hide',m==='load');
@@ -718,8 +745,8 @@ $('rideBtn').onclick=()=>{click();if(mode==='ride')doBoard();else if(curPrompt)c
 $('qSel').value=S.q;$('hourR').value=S.hour;hourLabel();$('snowT').classList.toggle('on',S.snow);setSnd(S.snd);applySeason();updateSky();
 loadStage('Качаю рельеф SRTM…',8);await loadHeight();
 {const p=ground.geometry.attributes.position;for(let i=0;i<p.count;i++){const wx=p.getX(i),wz=-p.getY(i);p.setZ(i,heightAt(wx,wz));}p.needsUpdate=true;ground.geometry.computeVertexNormals();ground.geometry.computeBoundingSphere();}
-let D=await cGet('zone_v6');
-if(!D){try{const osm=await fetchOSM();D=process(osm);cPut('zone_v6',D);}catch(err){D=await cGet('zone_v5');if(!D)throw err;loadStage('OpenStreetMap недоступен — использую сохранённую карту…',60);}}
+let D=await cGet('zone_v7');
+if(!D){try{const osm=await fetchOSM();D=process(osm);cPut('zone_v7',D);}catch(err){D=await cGet('zone_v6')||await cGet('zone_v5');if(!D)throw err;loadStage('OpenStreetMap недоступен — использую сохранённую карту…',60);}}
 DATA=D;alignTransitStations(D);loadStage('Строю кварталы, мосты, подземки…',70);await new Promise(r=>setTimeout(r,30));
 nB=buildCity(D);buildSearch();buildMinimap();buildLamps();buildStars();buildStopsAndFleet();buildEggs();applyQ();updEggUI();
 loadStage('Готово. Город встал на рельеф.',100);
