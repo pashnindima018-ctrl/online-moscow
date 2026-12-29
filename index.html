@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Онлайн-Москва</title>
+<title>Онлайн-Москва · 2026-12-29</title>
 <style>
 :root{--surf:#161b23;--line:#2c3644;--ink:#eef1f5;--dim:#93a0b1;--red:#e03131;--red2:#ff6b5e;--amber:#ffb020;--green:#69d06e;--blue:#3aa0ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -745,8 +745,8 @@ $('rideBtn').onclick=()=>{click();if(mode==='ride')doBoard();else if(curPrompt)c
 $('qSel').value=S.q;$('hourR').value=S.hour;hourLabel();$('snowT').classList.toggle('on',S.snow);setSnd(S.snd);applySeason();updateSky();
 loadStage('Качаю рельеф SRTM…',8);await loadHeight();
 {const p=ground.geometry.attributes.position;for(let i=0;i<p.count;i++){const wx=p.getX(i),wz=-p.getY(i);p.setZ(i,heightAt(wx,wz));}p.needsUpdate=true;ground.geometry.computeVertexNormals();ground.geometry.computeBoundingSphere();}
-let D=await cGet('zone_v7');
-if(!D){try{const osm=await fetchOSM();D=process(osm);cPut('zone_v7',D);}catch(err){D=await cGet('zone_v6')||await cGet('zone_v5');if(!D)throw err;loadStage('OpenStreetMap недоступен — использую сохранённую карту…',60);}}
+let D=await cGet('zone_v8');
+if(!D){try{const osm=await fetchOSM();D=process(osm);D.railTunnel=D.railTunnel||[];cPut('zone_v8',D);}catch(err){D=await cGet('zone_v7')||await cGet('zone_v6')||await cGet('zone_v5');if(!D)throw err;D.railTunnel=D.railTunnel||[];loadStage('OpenStreetMap недоступен — использую сохранённую карту…',60);}}
 DATA=D;alignTransitStations(D);loadStage('Строю кварталы, мосты, подземки…',70);await new Promise(r=>setTimeout(r,30));
 nB=buildCity(D);buildSearch();buildMinimap();buildLamps();buildStars();buildStopsAndFleet();buildEggs();applyQ();updEggUI();
 loadStage('Готово. Город встал на рельеф.',100);
